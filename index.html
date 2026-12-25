@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OLX Car Price Predictor — scikit-learn Ridge Pipeline</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1a2438;
+      --border: #26334d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(16, 185, 129, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.10), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.96rem;
+      max-width: 680px;
+    }
+
+    .header-meta {
+      text-align: right;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .header-meta strong {
+      color: var(--text);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.32rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 2px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-meta {
+        text-align: left;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .preset-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .field label span.hint {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 0.72rem;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .toggle-row input {
+      accent-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .price-box {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .price-eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .price-main {
+      font-size: clamp(1.8rem, 3.6vw, 2.4rem);
+      font-weight: 800;
+      margin: 4px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .price-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-top: 6px;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+    }
+
+    .warn-note {
+      margin-top: 10px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.79rem;
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 110px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 500px) {
+      .breakdown-row {
+        grid-template-columns: 120px 1fr 90px;
+      }
+    }
+
+    .b-label {
+      color: #cbd5e1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .b-label small {
+      color: var(--muted);
+      display: block;
+      font-size: 0.7rem;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .b-val {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .pos { color: #34d399; }
+    .neg { color: #f87171; }
+    .neu { color: var(--blue); }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .prog-row {
+      margin-bottom: 14px;
+    }
+
+    .prog-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 5px;
+    }
+
+    .prog-head span:last-child {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prog-track {
+      height: 12px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .pipe-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pipe-lanes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 500px) {
+      .pipe-lanes {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pipe-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+
+    .pipe-box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--blue);
+      font-size: 0.84rem;
+    }
+
+    .pipe-box.model strong {
+      color: var(--accent);
+    }
+
+    .pipe-arrow {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .note-box {
+      margin-top: 14px;
+      background: var(--blue-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.82rem;
+      color: #dbeafe;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .status-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="errorBanner" class="status-error"></div>
+
+    <header>
+      <div>
+        <div class="badge">Project 2 · scikit-learn Pipeline · Live Inference</div>
+        <h1>OLX Used Car Price Predictor</h1>
+        <p class="subtitle">
+          End-to-end <strong>ColumnTransformer + Ridge(alpha=10.0)</strong> Pipeline trained on 22,837 Pakistani OLX car listings,
+          tuned with 5-fold <strong>GridSearchCV</strong>, exported directly from <code>car_price_pipeline.joblib</code> for exact browser inference.
+        </p>
+      </div>
+      <div class="header-meta">
+        <div><strong>Target:</strong> Price (PKR) · Regression</div>
+        <div><strong>Weights:</strong> <span id="coefCount">386</span> exact coefficients</div>
+        <div><strong>Split:</strong> 80/20 (<code>random_state=42</code>)</div>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Test RMSE (Used Once)</div>
+        <div class="kpi-value">8.40L PKR</div>
+        <div class="kpi-sub">839,573.21 PKR</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Test MAE</div>
+        <div class="kpi-value">2.90L PKR</div>
+        <div class="kpi-sub">290,111.83 PKR</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Median Abs Residual</div>
+        <div class="kpi-value">1.35L PKR</div>
+        <div class="kpi-sub">50% cars within ±1.35L</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Test R² Score</div>
+        <div class="kpi-value">0.4966</div>
+        <div class="kpi-sub">~50% variance explained</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">GridSearchCV Fits</div>
+        <div class="kpi-value">50 + 1</div>
+        <div class="kpi-sub">10 combos × 5 folds + refit</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <!-- Left: Form -->
+      <div class="card">
+        <div class="card-title">Estimate a Car's Price</div>
+        <div class="card-desc">Choose car details or click a Viva Demo Preset. Leave any field blank to test the pipeline's learned <code>SimpleImputer</code>!</div>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" data-preset="corolla">2016 Corolla GLI (Demo)</button>
+          <button type="button" class="preset-btn" data-preset="alto">2010 Suzuki Alto</button>
+          <button type="button" class="preset-btn" data-preset="prado">2017 Toyota Prado</button>
+          <button type="button" class="preset-btn" data-preset="missing">Unregistered (Missing City)</button>
+        </div>
+
+        <form id="predictForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="Brand">Brand</label>
+              <select id="Brand"></select>
+            </div>
+            <div class="field">
+              <label for="Model">Model</label>
+              <select id="Model"></select>
+            </div>
+            <div class="field">
+              <label for="Condition">Condition</label>
+              <select id="Condition"></select>
+            </div>
+            <div class="field">
+              <label for="Fuel">Fuel</label>
+              <select id="Fuel"></select>
+            </div>
+            <div class="field">
+              <label for="Registered City">Registered City</label>
+              <select id="Registered City"></select>
+            </div>
+            <div class="field">
+              <label for="Transaction Type">Transaction Type</label>
+              <select id="Transaction Type"></select>
+            </div>
+            <div class="field">
+              <label for="Year">Year <span class="hint" id="yearHint">blank = mean</span></label>
+              <input id="Year" type="number" min="1970" max="2026" step="1" placeholder="e.g. 2016" />
+            </div>
+            <div class="field">
+              <label for="KMs Driven">KMs Driven <span class="hint" id="kmsHint">blank = mean</span></label>
+              <input id="KMs Driven" type="number" min="0" max="2000000" step="500" placeholder="e.g. 65000" />
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <input type="checkbox" id="showAllModels" />
+            Show all 293 models (instead of filtering by selected Brand)
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Predict Price</button>
+            <button type="button" class="btn-secondary" id="resetBtn">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: Prediction + Feature Impact -->
+      <div class="card">
+        <div class="price-box">
+          <div class="price-eyebrow">Predicted Price (Exact Ridge Pipeline)</div>
+          <div class="price-main" id="predictedPrice">—</div>
+          <div class="price-meta">
+            <span class="pill" id="priceLakh">—</span>
+            <span class="pill" id="priceRange">Typical error: ±1.35 Lakh</span>
+          </div>
+          <div class="warn-note" id="clampNote" style="display:none;"></div>
+        </div>
+
+        <div class="card-title" style="font-size:0.96rem; margin-bottom:2px;">Live Feature Impact Breakdown</div>
+        <div class="card-desc" style="margin-bottom:12px;">Every feature's exact PKR contribution added to the intercept (sums to the raw Ridge prediction).</div>
+        <div class="breakdown-list" id="breakdownList"></div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <!-- Model Progression -->
+      <div class="card">
+        <div class="card-title">Model Progression (Lower RMSE is Better)</div>
+        <div class="card-desc">Comparison from Baseline DummyRegressor through GridSearchCV to Held-Out Test Evaluation.</div>
+
+        <div id="progressionBars"></div>
+
+        <div class="note-box">
+          <strong>Why is Test RMSE (8.40L) lower than CV RMSE (13.97L)?</strong><br />
+          No overfitting! Extreme multi-crore OLX outlier listings (e.g., 8.76 crore Ravi, 4 crore Mehran) fell disproportionately into <code>X_train</code> (inflating squared CV RMSE), and the final <code>best_estimator_</code> was refit on 100% of <code>X_train</code> instead of 80% per CV fold.
+        </div>
+      </div>
+
+      <!-- Pipeline Diagram -->
+      <div class="card">
+        <div class="card-title">Leak-Free scikit-learn Pipeline Architecture</div>
+        <div class="card-desc">All statistics (means, scalers, encoders) fit strictly on <code>X_train</code> and each CV training fold.</div>
+
+        <div class="pipe-flow">
+          <div class="pipe-box">
+            <strong>Raw Input Row (8 Features)</strong>
+            Year, KMs Driven, Brand, Condition, Fuel, Model, Registered City, Transaction Type
+          </div>
+          <div class="pipe-arrow">↓ ColumnTransformer (preprocessor) ↓</div>
+          <div class="pipe-lanes">
+            <div class="pipe-box">
+              <strong>num_pipeline (2 cols)</strong>
+              1. SimpleImputer(strategy="mean")<br />
+              2. StandardScaler()
+            </div>
+            <div class="pipe-box">
+              <strong>cat_pipeline (6 cols)</strong>
+              1. SimpleImputer("Missing")<br />
+              2. OneHotEncoder(handle_unknown="ignore")
+            </div>
+          </div>
+          <div class="pipe-arrow">↓ 386 Scaled &amp; Encoded Features ↓</div>
+          <div class="pipe-box model">
+            <strong>model: Ridge(alpha=10.0)</strong>
+            Weighted sum + intercept = exact PKR price prediction
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Built for Project 2 (scikit-learn ML Pipeline) · Weights exported via <code>export_model.py</code> from <code>car_price_pipeline.joblib</code> · Zero-backend static deployment on Vercel
+    </footer>
+  </div>
+
+  <script>
+    let modelData = null;
+
+    const PRESETS = {
+      corolla: {
+        Brand: "Toyota",
+        Model: "Corolla GLI",
+        Condition: "Used",
+        Fuel: "Petrol",
+        "Registered City": "Lahore",
+        "Transaction Type": "Cash",
+        Year: 2016,
+        "KMs Driven": 65000,
+      },
+      alto: {
+        Brand: "Suzuki",
+        Model: "Alto",
+        Condition: "Used",
+        Fuel: "Petrol",
+        "Registered City": "Karachi",
+        "Transaction Type": "Cash",
+        Year: 2010,
+        "KMs Driven": 94000,
+      },
+      prado: {
+        Brand: "Toyota",
+        Model: "Prado",
+        Condition: "Used",
+        Fuel: "Diesel",
+        "Registered City": "Islamabad",
+        "Transaction Type": "Cash",
+        Year: 2017,
+        "KMs Driven": 45000,
+      },
+      missing: {
+        Brand: "Toyota",
+        Model: "Corolla Altis",
+        Condition: "New",
+        Fuel: "Petrol",
+        "Registered City": "Missing",
+        "Transaction Type": "Cash",
+        Year: 2018,
+        "KMs Driven": "",
+      },
+    };
+
+    function formatPKR(val) {
+      return Number(val).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) + " PKR";
+    }
+
+    function formatSignedPKR(val) {
+      const sign = val > 0 ? "+" : val < 0 ? "−" : "";
+      return sign + Math.abs(val).toLocaleString("en-US", {
+        maximumFractionDigits: 0,
+      }) + " PKR";
+    }
+
+    function formatLakhCrore(val) {
+      const abs = Math.abs(val);
+      const sign = val < 0 ? "−" : "";
+      if (abs >= 1e7) return `${sign}${(abs / 1e7).toFixed(2)} Crore`;
+      if (abs >= 1e5) return `${sign}${(abs / 1e5).toFixed(2)} Lakh`;
+      return `${sign}${abs.toLocaleString("en-US", { maximumFractionDigits: 0 })} PKR`;
+    }
+
+    function populateSelect(id, options, selectedValue) {
+      const el = document.getElementById(id);
+      el.innerHTML = "";
+      options.forEach((opt) => {
+        const optionEl = document.createElement("option");
+        optionEl.value = opt;
+        optionEl.textContent = opt;
+        el.appendChild(optionEl);
+      });
+      if (selectedValue !== undefined && options.includes(selectedValue)) {
+        el.value = selectedValue;
+      }
+    }
+
+    function refreshModelOptions(preferredModel) {
+      const showAll = document.getElementById("showAllModels").checked;
+      const brand = document.getElementById("Brand").value;
+      const models = (!showAll && modelData.brand_models[brand])
+        ? [...modelData.brand_models[brand]]
+        : [...modelData.all_models];
+      if (!models.includes("Missing")) models.push("Missing");
+      populateSelect("Model", models, preferredModel && models.includes(preferredModel) ? preferredModel : models[0]);
+    }
+
+    function readRowFromForm() {
+      const row = {};
+      modelData.categorical_features.forEach((col) => {
+        row[col] = document.getElementById(col).value;
+      });
+      modelData.numeric_features.forEach((col) => {
+        const raw = document.getElementById(col).value.trim();
+        row[col] = raw === "" ? null : Number(raw);
+      });
+      return row;
+    }
+
+    function predictWithBreakdown(row) {
+      const items = [
+        { name: "Base Intercept", detail: "Average baseline", value: modelData.intercept, kind: "neu" },
+      ];
+      let rawTotal = modelData.intercept;
+
+      modelData.numeric_features.forEach((col) => {
+        const spec = modelData.numeric[col];
+        const isMissing = row[col] === null || Number.isNaN(row[col]);
+        const val = isMissing ? spec.imputer_mean : row[col];
+        const scaled = (val - spec.scaler_mean) / spec.scaler_scale;
+        const contrib = scaled * spec.coef;
+        rawTotal += contrib;
+        items.push({
+          name: col,
+          detail: isMissing ? `Imputed mean (${val.toFixed(0)})` : `Value: ${val.toLocaleString("en-US")}`,
+          value: contrib,
+          kind: contrib >= 0 ? "pos" : "neg",
+        });
+      });
+
+      const fill = modelData.categorical_fill_value;
+      modelData.categorical_features.forEach((col) => {
+        const weights = modelData.categorical[col].weights;
+        const key = (row[col] === null || row[col] === "") ? fill : String(row[col]);
+        const contrib = Object.prototype.hasOwnProperty.call(weights, key) ? weights[key] : 0;
+        rawTotal += contrib;
+        items.push({
+          name: col,
+          detail: key === fill ? `${fill} (imputed)` : key,
+          value: contrib,
+          kind: contrib >= 0 ? "pos" : "neg",
+        });
+      });
+
+      return { rawTotal, items };
+    }
+
+    function updatePrediction() {
+      if (!modelData) return;
+      const row = readRowFromForm();
+      const { rawTotal, items } = predictWithBreakdown(row);
+      const displayVal = Math.max(0, rawTotal);
+
+      document.getElementById("predictedPrice").textContent = formatPKR(displayVal);
+      document.getElementById("priceLakh").textContent = `≈ ${formatLakhCrore(displayVal)}`;
+
+      const medRes = modelData.metrics.median_abs_residual;
+      const low = Math.max(0, displayVal - medRes);
+      const high = displayVal + medRes;
+      document.getElementById("priceRange").textContent =
+        `Typical band (±1.35L): ${formatLakhCrore(low)} – ${formatLakhCrore(high)}`;
+
+      const clampNote = document.getElementById("clampNote");
+      if (rawTotal < 0) {
+        clampNote.style.display = "block";
+        clampNote.textContent = `Linear Ridge raw output was ${formatPKR(rawTotal)} (clamped to 0 PKR because car prices cannot be negative — a known limitation of linear models on extreme combinations).`;
+      } else {
+        clampNote.style.display = "none";
+      }
+
+      const maxAbs = Math.max(...items.map((x) => Math.abs(x.value)), 1);
+      const listEl = document.getElementById("breakdownList");
+      listEl.innerHTML = items.map((item) => {
+        const pct = Math.min(100, (Math.abs(item.value) / maxAbs) * 100);
+        const color = item.kind === "pos" ? "#10b981" : item.kind === "neg" ? "#ef4444" : "#38bdf8";
+        return `
+          <div class="breakdown-row">
+            <div class="b-label">${item.name}<small>${item.detail}</small></div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${color};"></div>
+            </div>
+            <div class="b-val ${item.kind}">${formatSignedPKR(item.value)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p || !modelData) return;
+      document.getElementById("showAllModels").checked = false;
+      document.getElementById("Brand").value = p.Brand;
+      refreshModelOptions(p.Model);
+      document.getElementById("Condition").value = p.Condition;
+      document.getElementById("Fuel").value = p.Fuel;
+      document.getElementById("Registered City").value = p["Registered City"];
+      document.getElementById("Transaction Type").value = p["Transaction Type"];
+      document.getElementById("Year").value = p.Year;
+      document.getElementById("KMs Driven").value = p["KMs Driven"];
+      updatePrediction();
+    }
+
+    function renderProgression() {
+      const m = modelData.metrics;
+      const stages = [
+        { label: "Baseline (DummyRegressor median, 5-fold CV)", val: m.baseline_cv_rmse, color: "#64748b" },
+        { label: "Default Ridge Pipeline (alpha=1.0, 5-fold CV)", val: m.default_ridge_cv_rmse, color: "#f59e0b" },
+        { label: "Tuned Ridge Pipeline (alpha=10.0, mean, 5-fold CV)", val: m.tuned_ridge_cv_rmse, color: "#38bdf8" },
+        { label: "Final Held-Out Test Set (used once)", val: m.test_rmse, color: "#10b981" },
+      ];
+      const maxVal = stages[0].val;
+      document.getElementById("progressionBars").innerHTML = stages.map((s) => `
+        <div class="prog-row">
+          <div class="prog-head">
+            <span>${s.label}</span>
+            <span>${formatPKR(s.val)}</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:${((s.val / maxVal) * 100).toFixed(1)}%; background:${s.color};"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("./model_data.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        modelData = await res.json();
+
+        document.getElementById("coefCount").textContent = modelData.total_coefficients;
+        document.getElementById("yearHint").textContent =
+          `blank = ${modelData.numeric["Year"].imputer_mean.toFixed(1)}`;
+        document.getElementById("kmsHint").textContent =
+          `blank = ${Math.round(modelData.numeric["KMs Driven"].imputer_mean).toLocaleString("en-US")}`;
+
+        ["Brand", "Condition", "Fuel", "Registered City", "Transaction Type"].forEach((col) => {
+          populateSelect(col, modelData.categorical[col].categories);
+        });
+
+        renderProgression();
+        applyPreset("corolla");
+
+        document.getElementById("Brand").addEventListener("change", () => {
+          refreshModelOptions();
+          updatePrediction();
+        });
+        document.getElementById("showAllModels").addEventListener("change", () => {
+          refreshModelOptions(document.getElementById("Model").value);
+          updatePrediction();
+        });
+        document.getElementById("predictForm").addEventListener("input", updatePrediction);
+        document.getElementById("predictForm").addEventListener("change", updatePrediction);
+        document.getElementById("predictForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          updatePrediction();
+        });
+        document.getElementById("resetBtn").addEventListener("click", () => applyPreset("corolla"));
+        document.querySelectorAll(".preset-btn").forEach((btn) => {
+          btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+        });
+      } catch (err) {
+        const banner = document.getElementById("errorBanner");
+        banner.style.display = "block";
+        banner.textContent =
+          `Could not load model_data.json (${err.message}). Open this page via a local HTTP server (e.g., python -m http.server) or deploy on Vercel.`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
